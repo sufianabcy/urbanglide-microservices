@@ -36,6 +36,7 @@ services:
     networks: [urbanglide]
 
   eureka-server:
+    image: ${DOCKERHUB_USER:-littleslup}/urbanglide-eureka-server:latest
     build: ./EurekaServer
     container_name: urbanglide-eureka
     environment:
@@ -52,6 +53,7 @@ services:
     networks: [urbanglide]
 
   api-gateway:
+    image: ${DOCKERHUB_USER:-littleslup}/urbanglide-api-gateway:latest
     build: ./ApiGateway
     container_name: urbanglide-gateway
     environment:
@@ -68,6 +70,7 @@ services:
 
   user-service:
     <<: *java-service
+    image: ${DOCKERHUB_USER:-littleslup}/urbanglide-user-service:latest
     build: ./UserService
     environment:
       <<: *common-env
@@ -78,6 +81,7 @@ services:
   # Two replicas each: Spring Cloud LoadBalancer spreads Feign and Gateway calls across them
   driver-service:
     <<: *java-service
+    image: ${DOCKERHUB_USER:-littleslup}/urbanglide-driver-service:latest
     build: ./DriverService
     deploy:
       replicas: 2
@@ -87,6 +91,7 @@ services:
 
   ride-service:
     <<: *java-service
+    image: ${DOCKERHUB_USER:-littleslup}/urbanglide-ride-service:latest
     build: ./RideService
     deploy:
       replicas: 2
@@ -96,6 +101,7 @@ services:
 
   payment-service:
     <<: *java-service
+    image: ${DOCKERHUB_USER:-littleslup}/urbanglide-payment-service:latest
     build: ./PaymentService
     environment:
       <<: *common-env
@@ -103,6 +109,7 @@ services:
 
   location-service:
     <<: *java-service
+    image: ${DOCKERHUB_USER:-littleslup}/urbanglide-location-service:latest
     build: ./LocationService
     environment:
       <<: *common-env
@@ -110,12 +117,14 @@ services:
 
   notification-service:
     <<: *java-service
+    image: ${DOCKERHUB_USER:-littleslup}/urbanglide-notification-service:latest
     build: ./NotificationService
     environment:
       <<: *common-env
       DB_URL: jdbc:postgresql://postgres:5432/notification_db
 
   frontend:
+    image: ${DOCKERHUB_USER:-littleslup}/urbanglide-frontend:latest
     build: ./frontend
     container_name: urbanglide-frontend
     ports:

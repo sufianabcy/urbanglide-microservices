@@ -1,5 +1,6 @@
 # ---- Build stage ----
-FROM node:20-alpine AS build
+# Build stage runs on the build machine natively; only the runtime image is per-platform
+FROM --platform=$BUILDPLATFORM node:20-alpine AS build
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci

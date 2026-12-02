@@ -2,6 +2,7 @@
 
 A ride-hailing backend (think a small Uber/Ola) built as **8 Spring Boot microservices** using Spring Cloud. It covers service discovery, an API gateway, client-side load balancing, service-to-service calls with OpenFeign, circuit breakers, and stateless JWT security. A small **React** frontend sits on top, and the whole stack runs with one `docker compose up`.
 
+[![Docker images](https://github.com/sufianabcy/urbanglide-microservices/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/sufianabcy/urbanglide-microservices/actions/workflows/docker-publish.yml)
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-brightgreen)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.1-brightgreen)
@@ -80,6 +81,7 @@ The client only talks to the **API Gateway**. The gateway asks **Eureka** where 
 | **Domain logic** | Haversine distance and fare engine | Distance between pickup and drop, configurable base fare and per-km rate, a ride state machine, and conditional driver status updates so two rides can't take the same driver |
 | **Testing** | JUnit 5, Mockito, `@DataJpaTest`, Spring Boot Test | Unit, repository, validation and integration tests, plus a live load-balancing test |
 | **Containerization** | Docker (multi-stage builds), Docker Compose | Maven build stage → slim JRE runtime, non-root user, health checks, startup ordering |
+| **CI/CD** | GitHub Actions, Docker Hub | Every push to `main` builds all 9 images in parallel (matrix) for `linux/amd64` and `linux/arm64` and pushes them to Docker Hub tagged `latest` and the commit SHA, with layer caching |
 | **Frontend** | React 18, Vite, nginx | Minimal rider, driver and admin dashboards. nginx serves the build and proxies `/api` to the gateway |
 | **Configuration** | Environment variables | Database credentials, JWT secret and Eureka URL come from env vars (`.env`). No secrets are committed |
 
@@ -118,6 +120,29 @@ What happens across services:
 ---
 
 ## Running it
+
+### Option 0: Pull the published images (no build)
+
+The [GitHub Actions workflow](.github/workflows/docker-publish.yml) publishes every service to Docker Hub ([hub.docker.com/u/littleslup](https://hub.docker.com/u/littleslup)):
+
+| Image |
+|---|
+| [`littleslup/urbanglide-eureka-server`](https://hub.docker.com/r/littleslup/urbanglide-eureka-server) |
+| [`littleslup/urbanglide-api-gateway`](https://hub.docker.com/r/littleslup/urbanglide-api-gateway) |
+| [`littleslup/urbanglide-user-service`](https://hub.docker.com/r/littleslup/urbanglide-user-service) |
+| [`littleslup/urbanglide-driver-service`](https://hub.docker.com/r/littleslup/urbanglide-driver-service) |
+| [`littleslup/urbanglide-ride-service`](https://hub.docker.com/r/littleslup/urbanglide-ride-service) |
+| [`littleslup/urbanglide-payment-service`](https://hub.docker.com/r/littleslup/urbanglide-payment-service) |
+| [`littleslup/urbanglide-location-service`](https://hub.docker.com/r/littleslup/urbanglide-location-service) |
+| [`littleslup/urbanglide-notification-service`](https://hub.docker.com/r/littleslup/urbanglide-notification-service) |
+| [`littleslup/urbanglide-frontend`](https://hub.docker.com/r/littleslup/urbanglide-frontend) |
+
+```bash
+git clone https://github.com/sufianabcy/urbanglide-microservices.git
+cd urbanglide-microservices
+docker compose pull
+docker compose up -d --no-build
+```
 
 ### Option 1: Docker Compose (recommended)
 
@@ -244,11 +269,22 @@ urbanglide-microservices/
 ├── NotificationService/
 ├── frontend/              # React + Vite, served by nginx in Docker
 ├── docker/postgres/       # creates one database per service
+├── .github/workflows/   # CI/CD: build and push images to Docker Hub
 ├── docker-compose.yml
 └── .env.example
 ```
 
 Each Java service follows the same layering: `controller → service → repository → entity`, with `dto`, `feign`, `configuration`, `security` and `exception` packages.
+
+---
+
+## Team and my role
+
+UrbanGlide was built as a team project. **My part was RideService and DriverService**:
+
+- **RideService**: ride booking and the ride state machine (`REQUESTED → ACCEPTED → IN_PROGRESS → COMPLETED → PAID`, plus `CANCELLED`), Haversine distance and fare calculation, and the OpenFeign clients to DriverService, PaymentService and NotificationService with Resilience4j circuit breakers and fallbacks.
+- **DriverService**: driver profiles and availability (`AVAILABLE` / `BUSY` / `OFFLINE`), with conditional status updates so two rides can't take the same driver.
+- Both run as **2 load-balanced instances**, registered in Eureka and reached through the API Gateway.
 
 ---
 
