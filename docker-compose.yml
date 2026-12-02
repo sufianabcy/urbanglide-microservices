@@ -1,0 +1,132 @@
+# UrbanGlide: full stack (PostgreSQL, Eureka, API Gateway, 6 microservices, React frontend)
+#   docker compose up --build
+# Frontend: http://localhost:3000  |  Gateway: http://localhost:9000  |  Eureka: http://localhost:8761
+
+x-java-service: &java-service
+  restart: unless-stopped
+  networks: [urbanglide]
+  depends_on:
+    eureka-server:
+      condition: service_healthy
+    postgres:
+      condition: service_healthy
+
+x-common-env: &common-env
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  EUREKA_PREFER_IP: "true"
+  DB_USERNAME: ${POSTGRES_USER:-postgres}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+  JAVA_TOOL_OPTIONS: "-Xms64m -Xmx320m"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: urbanglide-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [urbanglide]
+
+  eureka-server:
+    build: ./EurekaServer
+    container_name: urbanglide-eureka
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    restart: unless-stopped
+    networks: [urbanglide]
+
+  api-gateway:
+    build: ./ApiGateway
+    container_name: urbanglide-gateway
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
+    ports:
+      - "9000:9000"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [urbanglide]
+
+  user-service:
+    <<: *java-service
+    build: ./UserService
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/user_db
+      JWT_SECRET: ${JWT_SECRET:-IFW6xgKle5SOXZ8rZ+4WDmrc1cRd4cvaX4IaoOGoBjMBiO4ArCtz7OyNuOt+rDru}
+      JWT_EXPIRATION: ${JWT_EXPIRATION:-3600000}
+
+  # Two replicas each: Spring Cloud LoadBalancer spreads Feign and Gateway calls across them
+  driver-service:
+    <<: *java-service
+    build: ./DriverService
+    deploy:
+      replicas: 2
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/driver_db
+
+  ride-service:
+    <<: *java-service
+    build: ./RideService
+    deploy:
+      replicas: 2
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/ride_db
+
+  payment-service:
+    <<: *java-service
+    build: ./PaymentService
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/payment_db
+
+  location-service:
+    <<: *java-service
+    build: ./LocationService
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/location_db
+
+  notification-service:
+    <<: *java-service
+    build: ./NotificationService
+    environment:
+      <<: *common-env
+      DB_URL: jdbc:postgresql://postgres:5432/notification_db
+
+  frontend:
+    build: ./frontend
+    container_name: urbanglide-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-gateway
+    restart: unless-stopped
+    networks: [urbanglide]
+
+networks:
+  urbanglide:
+
+volumes:
+  pgdata:
