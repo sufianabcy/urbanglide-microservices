@@ -3,6 +3,7 @@
 A ride-hailing backend (think a small Uber/Ola) built as **8 Spring Boot microservices** using Spring Cloud. It covers service discovery, an API gateway, client-side load balancing, service-to-service calls with OpenFeign, circuit breakers, and stateless JWT security. A small **React** frontend sits on top, and the whole stack runs with one `docker compose up`.
 
 [![Docker images](https://github.com/sufianabcy/urbanglide-microservices/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/sufianabcy/urbanglide-microservices/actions/workflows/docker-publish.yml)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-littleslup%2Furbanglide--*-2496ed?logo=docker&logoColor=white)](https://hub.docker.com/u/littleslup)
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-brightgreen)
 ![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.1-brightgreen)
