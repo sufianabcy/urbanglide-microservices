@@ -1,0 +1,29 @@
+# Secrets
+.env
+
+# Build output
+target/
+*.class
+*.jar
+*.war
+*.log
+hs_err_pid*
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Frontend
+node_modules/
+dist/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+
+# OS
+.DS_Store
